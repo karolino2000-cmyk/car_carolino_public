@@ -457,6 +457,14 @@ a.infobar__item:hover {
     display: none
 }
 
+.top__menu-close {
+    display: none
+}
+
+.top__place {
+    display: none
+}
+
 /* Первый экран: фото на всю ширину */
 .hero {
     position: relative;
@@ -2479,6 +2487,34 @@ main:has(>.block--dark:last-child)+.foot {
         margin-left: auto
     }
 
+    .top__menu[aria-expanded="true"] .top__menu-open {
+        display: none
+    }
+
+    .top__menu[aria-expanded="true"] .top__menu-close {
+        display: block
+    }
+
+    html.is-menu,
+    body.is-menu {
+        overflow: hidden
+    }
+
+    body.is-menu {
+        position: fixed;
+        left: 0;
+        right: 0;
+        width: 100%
+    }
+
+    .top.is-open {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        height: 100dvh;
+        background: var(--ink)
+    }
+
     .top__nav {
         position: absolute;
         left: 0;
@@ -2494,6 +2530,20 @@ main:has(>.block--dark:last-child)+.foot {
 
     .top__nav.is-open {
         display: flex
+    }
+
+    .top.is-open .top__nav {
+        position: absolute;
+        top: 72px;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        max-height: none;
+        padding-bottom: calc(28px + env(safe-area-inset-bottom))
+    }
+
+    body.is-menu .bar {
+        display: none
     }
 
     .top__nav a {
@@ -2566,6 +2616,35 @@ main:has(>.block--dark:last-child)+.foot {
     .top__nav .sub .sub__all {
         padding: 14px 16px;
         font-size: 1rem
+    }
+
+    .top.is-open .top__place {
+        display: block;
+        margin-top: auto;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255, 255, 255, .12)
+    }
+
+    .top__place a {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 0;
+        font-size: .98rem;
+        line-height: 1.45;
+        color: #c5c9ce;
+        box-shadow: none
+    }
+
+    .top__place a:hover {
+        color: #fff;
+        box-shadow: none
+    }
+
+    .top__place .infobar__ic {
+        flex: none;
+        margin-top: 3px;
+        color: var(--yellow)
     }
 
     .facts {
@@ -2643,6 +2722,10 @@ main:has(>.block--dark:last-child)+.foot {
     .top__row {
         min-height: 64px;
         gap: 8px
+    }
+
+    .top.is-open .top__nav {
+        top: 64px
     }
 
     .top__logo img {

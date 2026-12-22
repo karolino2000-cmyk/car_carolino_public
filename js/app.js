@@ -32,13 +32,25 @@
   /* Меню */
   var menuButton = document.querySelector('.top__menu');
   var menu = document.querySelector('.top__nav');
+  var topBar = document.querySelector('.top');
+  var menuScroll = 0;
   function toggleMenu(open) {
+    var opened = menu.classList.contains('is-open');
+    if (open === opened) return;
+    if (open) menuScroll = window.scrollY;
     menu.classList.toggle('is-open', open);
     menuButton.setAttribute('aria-expanded', String(open));
+    menuButton.setAttribute('aria-label', open ? 'Закрыть меню' : 'Меню');
+    if (topBar) topBar.classList.toggle('is-open', open);
+    document.documentElement.classList.toggle('is-menu', open);
+    document.body.classList.toggle('is-menu', open);
+    document.body.style.top = open ? '-' + menuScroll + 'px' : '';
+    if (!open) window.scrollTo(0, menuScroll);
   }
   menuButton.addEventListener('click', function () { toggleMenu(!menu.classList.contains('is-open')); });
   menu.addEventListener('click', function (event) { if (event.target.closest('a')) toggleMenu(false); });
   document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { toggleMenu(false); toggleSub(false); } });
+  window.addEventListener('resize', function () { if (window.innerWidth > 1100) toggleMenu(false); });
 
   /* Выпадающий список услуг: клик открывает, клик мимо или Escape закрывает */
   var sub = document.querySelector('.sub');
