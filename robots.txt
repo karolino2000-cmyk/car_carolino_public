@@ -1,5 +1,41 @@
+# Поисковые роботы и роботы ответов ИИ читают сайт по правилам группы *.
+# Отдельные группы для Googlebot, Bingbot и YandexBot не создаём: иначе часть
+# роботов перестанет применять общие Disallow.
 User-agent: *
 Allow: /
+Disallow: /mail.php
+Disallow: /lead-guard.php
+Disallow: /vendor/
+Disallow: /cacert.pem
+
+# Сбор данных для обучения моделей. На поиск Google, Bing, Яндекс,
+# ChatGPT Search и Perplexity эти запреты не распространяются.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: FacebookBot
+Disallow: /
 
 Host: https://carolino.by
 Sitemap: https://carolino.by/sitemap.xml

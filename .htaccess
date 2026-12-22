@@ -1,0 +1,17 @@
+# carolino.by: редиректы, 404 и защита служебных файлов.
+# Перед Apache может стоять nginx. Если хостинг не передаёт X-Forwarded-Proto,
+# возможен цикл HTTPS: тогда включите редирект в панели хостинга.
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^www\.carolino\.by$ [NC]
+RewriteRule ^(.*)$ https://carolino.by/$1 [R=301,L]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+RewriteRule ^(.*)$ https://carolino.by/$1 [R=301,L]
+RewriteCond %{THE_REQUEST} \s/index\.html[?\s] [NC]
+RewriteRule ^index\.html$ https://carolino.by/ [R=301,L]
+<FilesMatch "^(mail-config\.php|lead-guard\.php|cacert\.pem)$">
+  Require all denied
+</FilesMatch>
