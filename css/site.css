@@ -2262,7 +2262,7 @@ a.rev__src:hover {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr);
     gap: 14px;
-    align-items: start
+    align-items: center
 }
 
 .contacts__ic {
@@ -2273,13 +2273,6 @@ a.rev__src:hover {
     border-radius: 14px;
     background: var(--yellow);
     color: var(--ink)
-}
-
-.contacts__list span:not(.contacts__ic) {
-    display: block;
-    margin-bottom: 2px;
-    color: #a3a8ad;
-    font-size: .92rem
 }
 
 .contacts__list a,
