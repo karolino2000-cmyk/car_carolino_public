@@ -216,6 +216,29 @@
   }
 
 
+  var openStatus = document.querySelector('[data-open-status]');
+  if (openStatus) {
+    var updateOpenStatus = function () {
+      var parts = {};
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/Minsk',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(new Date()).forEach(function (part) { parts[part.type] = part.value; });
+      var day = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday];
+      var mins = Number(parts.hour) * 60 + Number(parts.minute);
+      var open = (day >= 1 && day <= 5 && mins >= 540 && mins < 1140) || (day === 6 && mins >= 540 && mins < 840);
+      openStatus.hidden = false;
+      openStatus.textContent = open ? 'Сейчас открыто' : 'Сейчас закрыто';
+      openStatus.classList.toggle('is-open', open);
+      openStatus.classList.toggle('is-closed', !open);
+    };
+    updateOpenStatus();
+    setInterval(updateOpenStatus, 60000);
+  }
+
   document.addEventListener('click', function (event) {
     var link = event.target.closest('a[href]');
     if (!link) return;
