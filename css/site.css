@@ -31,6 +31,7 @@
 html {
     scroll-behavior: smooth;
     scroll-padding-top: 90px;
+    scroll-padding-bottom: 24px;
     -webkit-text-size-adjust: 100%
 }
 
@@ -188,6 +189,10 @@ select {
     background: var(--yellow-2)
 }
 
+.btn:active {
+    background: #f0ad00
+}
+
 .btn--yellow {
     background: var(--yellow)
 }
@@ -198,7 +203,8 @@ select {
     box-shadow: inset 0 0 0 1.5px currentColor
 }
 
-.btn--line:hover {
+.btn--line:hover,
+.btn--line:active {
     background: var(--ink);
     color: #fff;
     box-shadow: none
@@ -575,9 +581,11 @@ a.infobar__item:hover {
 
 .quick__drop input {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer
 }
 
 .quick__drop svg {
@@ -1462,10 +1470,13 @@ a.infobar__item:hover {
 }
 
 .nums li {
-    display: flex;
-    flex-direction: column;
-    min-height: 240px;
-    padding: 24px 26px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    gap: 0;
+    align-content: start;
+    padding: 20px 22px 22px;
     border-radius: calc(var(--r) + 4px);
     background: var(--card);
     box-shadow: var(--shadow);
@@ -1473,8 +1484,14 @@ a.infobar__item:hover {
     color: var(--muted)
 }
 
+.nums__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px
+}
+
 .nums__n {
-    margin-bottom: auto;
     font-family: var(--head);
     font-weight: 500;
     font-size: clamp(3.2rem, 5.5vw, 5rem);
@@ -1483,17 +1500,33 @@ a.infobar__item:hover {
     color: var(--ink)
 }
 
+.nums__ic {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--yellow);
+    color: var(--ink)
+}
+
+.nums__ic svg {
+    width: 30px;
+    height: 30px
+}
+
 .nums strong {
     display: block;
-    margin: 24px 0 4px;
+    align-self: start;
+    margin: 16px 0 4px;
     font-size: 1.15rem;
     color: var(--ink)
 }
 
-.nums li.is-hot {
-    background: var(--yellow);
-    color: var(--ink);
-    box-shadow: none
+.nums__d {
+    display: block;
+    align-self: start
 }
 
 /* Акция: баннер с телефоном */
@@ -1698,6 +1731,7 @@ a.infobar__item:hover {
 }
 
 .drop {
+    position: relative;
     display: block;
     padding: 22px;
     border: 1.5px dashed #a9aeb3;
@@ -1721,9 +1755,11 @@ a.infobar__item:hover {
 
 .drop input {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer
 }
 
 .drop:focus-within {
@@ -1825,6 +1861,7 @@ a.infobar__item:hover {
 }
 
 .faq details {
+    overflow: hidden;
     border-radius: 18px;
     background: var(--card);
     box-shadow: var(--shadow)
@@ -1863,6 +1900,34 @@ a.infobar__item:hover {
 .faq details[open] summary::after {
     content: "\2212";
     background: var(--yellow)
+}
+
+.faq details.is-closing summary::after {
+    content: "+";
+    background: var(--bg)
+}
+
+.faq__body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .28s ease
+}
+
+.faq details:not([open]) .faq__body {
+    display: none
+}
+
+.faq details[open] .faq__body {
+    grid-template-rows: 1fr
+}
+
+.faq details.is-closing .faq__body {
+    grid-template-rows: 0fr
+}
+
+.faq__body>p {
+    overflow: hidden;
+    min-height: 0
 }
 
 .faq p {
@@ -2695,9 +2760,13 @@ main:has(>.block--dark:last-child)+.foot {
         --r: 18px
     }
 
+    html {
+        scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom))
+    }
+
     body {
         font-size: 1rem;
-        padding-bottom: 70px
+        padding-bottom: calc(92px + env(safe-area-inset-bottom))
     }
 
     .wrap,
@@ -2818,10 +2887,6 @@ main:has(>.block--dark:last-child)+.foot {
         max-height: 280px
     }
 
-    .nums li {
-        min-height: 0
-    }
-
     .cards {
         grid-template-columns: 1fr 1fr
     }
@@ -2863,8 +2928,207 @@ main:has(>.block--dark:last-child)+.foot {
         min-height: 320px
     }
 
+    .promo__text {
+        min-width: 0;
+        padding: 22px 18px 24px
+    }
+
+    .promo__phone {
+        max-width: 100%;
+        margin: 18px 0 16px;
+        font-size: clamp(1.2rem, 5.4vw, 1.7rem);
+        letter-spacing: -.04em
+    }
+
     .promo .btn {
         width: 100%
+    }
+
+    .actions--reviews {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px
+    }
+
+    .actions--reviews .btn {
+        width: 100%;
+        min-height: 52px;
+        padding: 12px 14px;
+        border-radius: 14px
+    }
+
+    .actions--reviews .btn:last-child {
+        grid-column: 1 / -1
+    }
+
+    .faq summary {
+        gap: 12px;
+        padding: 16px 16px;
+        font-size: 1rem
+    }
+
+    .faq p {
+        padding: 0 16px 18px
+    }
+
+    .actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px
+    }
+
+    .actions .btn {
+        width: 100%
+    }
+
+    .stage .actions {
+        margin-top: 4px;
+        padding-bottom: 8px
+    }
+
+    .block {
+        padding-block: 36px
+    }
+
+    .block--dark {
+        padding-block: 40px
+    }
+
+    .block__head {
+        gap: 10px;
+        margin-bottom: 20px
+    }
+
+    .block__head p {
+        font-size: 1rem;
+        line-height: 1.5
+    }
+
+    h2 {
+        font-size: clamp(1.42rem, 6.2vw, 1.8rem)
+    }
+
+    .btn,
+    .quick .btn {
+        min-height: 52px;
+        padding: 12px 18px;
+        border-radius: 14px;
+        font-size: 1rem;
+        font-weight: 600
+    }
+
+    .btn--line {
+        box-shadow: inset 0 0 0 1.5px currentColor
+    }
+
+    .tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        max-width: 100%;
+        margin: 0 0 18px;
+        padding: 6px;
+        border-radius: 16px
+    }
+
+    .tabs button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 6px;
+        border-radius: 12px;
+        font-size: .92rem;
+        line-height: 1.2
+    }
+
+    .damage .tabs {
+        grid-template-columns: repeat(6, minmax(0, 1fr))
+    }
+
+    .damage .tabs button {
+        grid-column: span 2
+    }
+
+    .damage .tabs button:nth-child(4) {
+        grid-column: 2 / span 2
+    }
+
+    .damage .tabs button:nth-child(5) {
+        grid-column: 4 / span 2
+    }
+
+    .damage__body {
+        padding: 4px 14px 16px
+    }
+
+    .damage__car {
+        padding: 16px
+    }
+
+    .panel h3 {
+        margin-bottom: 8px
+    }
+
+    .panel p {
+        margin-top: 0
+    }
+
+    .panel ul {
+        margin-bottom: 18px
+    }
+
+    .panel li {
+        padding: 9px 0 9px 28px
+    }
+
+    .spec {
+        margin: 16px 0 18px;
+        gap: 12px
+    }
+
+    .tiles {
+        gap: 12px
+    }
+
+    .tile,
+    .tile:first-child,
+    .tile:not(:first-child) {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+        padding: 8px
+    }
+
+    .tile__img,
+    .tile:not(:first-child) .tile__img {
+        aspect-ratio: 16/9;
+        width: 100%;
+        height: auto;
+        min-height: 0
+    }
+
+    .tile__text,
+    .tile:not(:first-child) .tile__text {
+        padding: 14px 12px 12px
+    }
+
+    .tile__text h3 {
+        margin-bottom: 6px
+    }
+
+    .tile__price {
+        margin-top: 14px;
+        padding-top: 12px;
+        font-size: 1.05rem
+    }
+
+    .price-note {
+        margin-top: 16px
+    }
+
+    .stage {
+        gap: 16px
     }
 
     .bar {
@@ -2872,35 +3136,224 @@ main:has(>.block--dark:last-child)+.foot {
         z-index: 50;
         inset: auto 0 0;
         display: flex;
+        align-items: stretch;
         gap: 6px;
-        padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
         background: var(--ink)
     }
 
-    .bar a {
-        flex: 1;
+    .bar a,
+    .bar a.bar__main {
+        flex: 1 1 0;
         display: grid;
         place-items: center;
-        min-height: 54px;
-        padding: 6px;
-        border-radius: 12px;
-        color: #fff;
-        font-weight: 500;
-        font-size: .92rem;
+        min-width: 0;
+        min-height: 52px;
+        padding: 8px 6px;
+        border-radius: 14px;
+        font-size: .86rem;
+        font-weight: 600;
         line-height: 1.15;
         text-align: center;
         text-decoration: none
     }
 
+    .bar a {
+        color: #fff
+    }
+
     .bar a.bar__main {
-        flex: 1.5;
         background: var(--yellow);
-        color: var(--ink);
-        font-weight: 600
+        color: var(--ink)
+    }
+
+    html {
+        scroll-padding-top: 112px
+    }
+
+    h1,
+    h2,
+    h3,
+    .prose,
+    .crumbs,
+    .spec dd {
+        overflow-wrap: break-word
+    }
+
+    a[href^="tel:"] {
+        white-space: nowrap
+    }
+
+    .page-hero h1 {
+        font-size: clamp(1.55rem, 7vw, 2.1rem);
+        line-height: 1.15
+    }
+
+    .layout {
+        padding: 16px 14px;
+        border-radius: 18px
+    }
+
+    .aside {
+        padding: 18px 16px;
+        border-radius: 16px
+    }
+
+    .seo-table {
+        overflow: visible;
+        padding: 8px 12px;
+        border-radius: 14px
+    }
+
+    .seo-table table {
+        width: 100%;
+        table-layout: fixed
+    }
+
+    .seo-table td,
+    .seo-table th {
+        padding: 10px 8px 10px 0;
+        overflow-wrap: break-word;
+        font-size: .92rem;
+        line-height: 1.35
+    }
+
+    .contacts .btn,
+    .quote__card .btn {
+        width: 100%
+    }
+
+    .drop {
+        padding: 18px 14px
+    }
+
+    .thumbs {
+        gap: 14px;
+        padding: 8px 4px 4px 0
+    }
+
+    .thumbs img {
+        width: 92px;
+        height: 72px;
+        border-radius: 12px
+    }
+
+    .thumbs button,
+    .quick .thumbs button {
+        right: 4px;
+        top: 4px;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        font-size: 22px
+    }
+
+    .quick .thumbs button {
+        right: 6px;
+        top: 6px
+    }
+
+    .foot a,
+    .spec a,
+    .quote__card a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px
+    }
+
+    .foot li {
+        margin-bottom: 2px
+    }
+
+    .rev__dots {
+        gap: 2px
+    }
+
+    .rev__dots button {
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        background: transparent;
+        position: relative
+    }
+
+    .rev__dots button::after {
+        content: "";
+        position: absolute;
+        inset: 17px;
+        border-radius: 5px;
+        background: #c4c8cd
+    }
+
+    .rev__dots button[aria-current=true] {
+        width: 52px;
+        background: transparent
+    }
+
+    .rev__dots button[aria-current=true]::after {
+        inset: 17px 12px;
+        background: var(--ink)
+    }
+
+    .compare,
+    .compare__range {
+        touch-action: none
+    }
+
+    .compare__knob {
+        width: 52px;
+        height: 52px;
+        margin: -26px 0 0 -26px
+    }
+
+    .bar a,
+    .bar a.bar__main {
+        white-space: nowrap;
+        font-size: .8rem;
+        padding: 8px 4px
     }
 }
 
 @media (max-width:640px) {
+    .seo-table table,
+    .seo-table table tbody,
+    .seo-table table tr,
+    .seo-table table td {
+        display: block;
+        width: 100%
+    }
+
+    .seo-table table tr:first-child {
+        display: none
+    }
+
+    .seo-table table tr {
+        padding: 12px 0;
+        border-top: 1px solid var(--line)
+    }
+
+    .seo-table table tr:nth-child(2) {
+        border-top: 0
+    }
+
+    .seo-table table td {
+        padding: 3px 0
+    }
+
+    .seo-table table td:first-child {
+        margin-bottom: 6px;
+        font-weight: 600
+    }
+
+    .seo-table table td:not(:first-child)::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--muted);
+        font-size: .8rem;
+        font-weight: 600
+    }
+
     .infobar {
         font-size: .82rem
     }
@@ -2942,17 +3395,37 @@ main:has(>.block--dark:last-child)+.foot {
     .nums li {
         display: grid;
         grid-template-columns: 72px 1fr;
-        gap: 2px 14px;
-        padding: 20px
+        grid-template-rows: auto auto;
+        grid-row: auto;
+        gap: 2px 12px;
+        padding: 16px
+    }
+
+    .nums__top {
+        grid-row: span 2;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 8px
     }
 
     .nums__n {
-        grid-row: span 2;
         font-size: 2.6rem
     }
 
+    .nums__ic {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px
+    }
+
+    .nums__ic svg {
+        width: 26px;
+        height: 26px
+    }
+
     .nums strong {
-        margin: 2px 0 0
+        margin: 0
     }
 
     .form__half {
@@ -2994,21 +3467,27 @@ main:has(>.block--dark:last-child)+.foot {
     }
 
     .promo__phone {
-        font-size: clamp(1.6rem, 8vw, 2.2rem)
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: clamp(1.12rem, 5.6vw, 1.4rem)
     }
 
-    .tile:not(:first-child) {
-        grid-template-columns: 112px minmax(0, 1fr)
+    .bar {
+        gap: 4px;
+        padding-left: 6px;
+        padding-right: 6px
     }
 
-    .tile:not(:first-child) .tile__img {
-        aspect-ratio: auto;
-        height: 100%;
-        min-height: 112px
+    .bar a,
+    .bar a.bar__main {
+        font-size: .72rem;
+        letter-spacing: -.02em;
+        padding: 8px 3px
     }
 
-    .tile:not(:first-child) .tile__text {
-        padding: 6px 6px 6px 16px
+    .bar a.bar__main {
+        flex: 1.2 1 0
     }
 
     .tile__text::after {
@@ -3025,19 +3504,18 @@ main:has(>.block--dark:last-child)+.foot {
     }
 
     .card {
-        flex-direction: row;
+        flex-direction: column;
         align-items: stretch
     }
 
     .card__img {
-        flex: none;
-        width: 112px;
-        aspect-ratio: auto
+        width: 100%;
+        aspect-ratio: 16/9
     }
 
     .card__text {
-        justify-content: center;
-        padding: 14px 16px
+        justify-content: flex-start;
+        padding: 14px 16px 16px
     }
 
     .card__text strong {
@@ -3054,6 +3532,10 @@ main:has(>.block--dark:last-child)+.foot {
 }
 
 @media (prefers-reduced-motion:reduce) {
+    .faq__body {
+        transition: none
+    }
+
     * {
         transition: none !important
     }

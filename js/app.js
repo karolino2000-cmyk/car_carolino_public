@@ -94,6 +94,58 @@
     show(tabs[0].dataset.tab);
   });
 
+  $$('.seo-table table').forEach(function (table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll('tr:first-child th, tr:first-child td'), function (cell) {
+      return cell.textContent.trim();
+    });
+    table.dataset.cols = String(heads.length);
+    Array.prototype.forEach.call(table.querySelectorAll('tr'), function (row, index) {
+      if (!index) return;
+      Array.prototype.forEach.call(row.children, function (cell, cellIndex) {
+        cell.dataset.label = heads[cellIndex] || '';
+      });
+    });
+  });
+
+  /* FAQ: открыт только один вопрос, повторный клик закрывает его */
+  var faqReduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function setFaq(item, open) {
+    var body = item.querySelector('.faq__body');
+    item.classList.remove('is-closing');
+    if (open) {
+      item.open = true;
+      if (!faqReduce && body) {
+        body.style.gridTemplateRows = '0fr';
+        requestAnimationFrame(function () { body.style.gridTemplateRows = '1fr'; });
+      }
+      return;
+    }
+    if (!item.open) return;
+    if (faqReduce || !body) { item.open = false; return; }
+    item.classList.add('is-closing');
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      item.open = false;
+      item.classList.remove('is-closing');
+      body.style.gridTemplateRows = '';
+    }
+    body.addEventListener('transitionend', finish, { once: true });
+    setTimeout(finish, 360);
+  }
+  $$('.faq details').forEach(function (item) {
+    var summary = item.querySelector('summary');
+    if (!summary) return;
+    summary.addEventListener('click', function (event) {
+      event.preventDefault();
+      if (item.classList.contains('is-closing')) return;
+      if (item.open) { setFaq(item, false); return; }
+      $$('.faq details').forEach(function (other) { if (other !== item) setFaq(other, false); });
+      setFaq(item, true);
+    });
+  });
+
   /* Кнопки, которые переносят выбор в форму заявки */
   document.addEventListener('click', function (event) {
     var link = event.target.closest('[data-fill],[data-insurance]');
@@ -110,10 +162,44 @@
   $$('.compare').forEach(function (box) {
     var range = box.querySelector('.compare__range');
     var used = false;
+    function mark() {
+      if (!used) { used = true; track('compare_use'); }
+    }
+    function setFromX(clientX) {
+      var rect = box.getBoundingClientRect();
+      if (!rect.width) return;
+      var value = Math.round(Math.max(0, Math.min(100, (clientX - rect.left) / rect.width * 100)));
+      range.value = String(value);
+      box.style.setProperty('--p', range.value);
+      mark();
+    }
     range.addEventListener('input', function () {
       box.style.setProperty('--p', range.value);
-      if (!used) { used = true; track('compare_use'); }
+      mark();
     });
+    var dragging = false;
+    function stopDrag() { dragging = false; }
+    box.addEventListener('pointerdown', function (event) {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      dragging = true;
+      try { box.setPointerCapture(event.pointerId); } catch (err) {}
+      setFromX(event.clientX);
+    });
+    box.addEventListener('pointermove', function (event) {
+      if (!dragging && !box.hasPointerCapture(event.pointerId)) return;
+      setFromX(event.clientX);
+    });
+    box.addEventListener('pointerup', stopDrag);
+    box.addEventListener('pointercancel', stopDrag);
+  });
+
+  document.addEventListener('focusin', function (event) {
+    if (!matchMedia('(max-width:820px)').matches) return;
+    var field = event.target;
+    if (!field.matches('input, textarea, select')) return;
+    setTimeout(function () {
+      field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 280);
   });
   var intro = document.querySelector('[data-intro]');
   if (intro && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
