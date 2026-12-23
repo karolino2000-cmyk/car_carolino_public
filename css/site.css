@@ -532,6 +532,7 @@ a.infobar__item:hover {
 }
 
 @media (max-width: 1500px) {
+
     h1,
     .hero h1,
     .page-hero h1 {
@@ -1022,13 +1023,22 @@ a.infobar__item:hover {
 }
 
 .days {
-    margin: 0 0 6px;
+    margin: 0 0 16px;
     font-family: var(--head);
     font-size: clamp(2.8rem, 5.5vw, 4.8rem);
     font-weight: 600;
     line-height: 1;
     letter-spacing: -.04em;
     color: var(--yellow)
+}
+
+.stage .spec {
+    margin: 28px 0 32px;
+    gap: 22px
+}
+
+.stage .spec div {
+    gap: 8px
 }
 
 .work {
@@ -2226,9 +2236,66 @@ a.rev__src:hover {
 
 .contacts {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    gap: clamp(28px, 5vw, 72px);
-    align-items: center
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.18fr);
+    gap: clamp(16px, 2.4vw, 28px);
+    align-items: stretch
+}
+
+.contacts__info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: clamp(24px, 3vw, 40px);
+    border-radius: var(--r);
+    background: var(--coal)
+}
+
+.contacts__list {
+    display: grid;
+    gap: 16px;
+    margin: 28px 0 32px;
+    padding: 0;
+    list-style: none
+}
+
+.contacts__list li {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start
+}
+
+.contacts__ic {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--yellow);
+    color: var(--ink)
+}
+
+.contacts__list span:not(.contacts__ic) {
+    display: block;
+    margin-bottom: 2px;
+    color: #a3a8ad;
+    font-size: .92rem
+}
+
+.contacts__list a,
+.contacts__list strong {
+    color: #fff;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none
+}
+
+.contacts__list a:hover {
+    color: var(--yellow)
+}
+
+.contacts .actions {
+    margin-top: auto
 }
 
 .block--dark .spec dd a {
@@ -2248,6 +2315,7 @@ a.rev__src:hover {
 
 .map.is-on {
     display: block;
+    min-height: 100%;
     padding: 0
 }
 
@@ -2255,7 +2323,7 @@ a.rev__src:hover {
     display: block;
     width: 100%;
     height: 100%;
-    min-height: 440px;
+    min-height: 480px;
     border: 0
 }
 
@@ -2538,6 +2606,34 @@ main:has(>.block--dark:last-child)+.foot {
     font-weight: 500;
     font-size: 1rem;
     color: #fff
+}
+
+.foot__contacts ul {
+    display: grid;
+    gap: 14px
+}
+
+.foot__contacts li {
+    margin: 0
+}
+
+.foot__contacts span {
+    display: block;
+    margin-bottom: 2px;
+    color: #9aa0a6;
+    font-size: .86rem
+}
+
+.foot__contacts a,
+.foot__contacts li {
+    color: #fff;
+    line-height: 1.45
+}
+
+.foot__route {
+    margin-top: 18px;
+    min-height: 48px;
+    padding: 10px 18px
 }
 
 .bar {
@@ -2936,6 +3032,31 @@ main:has(>.block--dark:last-child)+.foot {
         min-height: 320px
     }
 
+    .contacts__info {
+        padding: 22px 18px 24px
+    }
+
+    .contacts__list {
+        margin: 20px 0 24px;
+        gap: 14px
+    }
+
+    .contacts__list li {
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 12px
+    }
+
+    .contacts__ic {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px
+    }
+
+    .contacts .actions {
+        display: grid;
+        gap: 10px
+    }
+
     .promo__text {
         min-width: 0;
         padding: 22px 18px 24px
@@ -2990,7 +3111,7 @@ main:has(>.block--dark:last-child)+.foot {
     }
 
     .stage .actions {
-        margin-top: 4px;
+        margin-top: 8px;
         padding-bottom: 8px
     }
 
@@ -3136,7 +3257,16 @@ main:has(>.block--dark:last-child)+.foot {
     }
 
     .stage {
-        gap: 16px
+        gap: 24px
+    }
+
+    .stage .days {
+        margin-bottom: 14px
+    }
+
+    .stage .spec {
+        margin: 24px 0 28px;
+        gap: 20px
     }
 
     .bar {
@@ -3269,6 +3399,16 @@ main:has(>.block--dark:last-child)+.foot {
         min-height: 44px
     }
 
+    .contacts__list a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px
+    }
+
+    .foot__route {
+        width: 100%
+    }
+
     .foot li {
         margin-bottom: 2px
     }
@@ -3323,6 +3463,7 @@ main:has(>.block--dark:last-child)+.foot {
 }
 
 @media (max-width:640px) {
+
     .seo-table table,
     .seo-table table tbody,
     .seo-table table tr,
