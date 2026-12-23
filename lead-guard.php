@@ -1,12 +1,52 @@
 <?php
 /*
-  Защита заявок: чужой сайт, скрытое поле, слишком быстрая отправка и повтор.
-  Подключается только из mail.php. Сам по адресу ничего не отдаёт.
+  Защита заявок: сессия, CSRF, чужой сайт, скрытое поле, серверное время и повтор.
+  Подключается из mail.php и form-token.php. Сам по адресу ничего не отдаёт.
 */
 
 if (isset($_SERVER['SCRIPT_FILENAME']) && realpath((string) $_SERVER['SCRIPT_FILENAME']) === __FILE__) {
     http_response_code(404);
     exit;
+}
+
+function lead_guard_https()
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    $forwarded = isset($_SERVER['HTTP_X_FORWARDED_PROTO']) ? strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) : '';
+    return $forwarded === 'https';
+}
+
+function lead_guard_session()
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+    session_name('acg_lead');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => lead_guard_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+function lead_guard_issue()
+{
+    lead_guard_session();
+    $now = (int) round(microtime(true) * 1000);
+    $fresh = empty($_SESSION['lead_csrf']) || empty($_SESSION['lead_issued']) || ($now - (int) $_SESSION['lead_issued'] > 7200000);
+    if ($fresh) {
+        $_SESSION['lead_csrf'] = bin2hex(random_bytes(32));
+        $_SESSION['lead_issued'] = $now;
+    }
+    return [
+        'token' => (string) $_SESSION['lead_csrf'],
+        'issued' => (int) $_SESSION['lead_issued'],
+    ];
 }
 
 function lead_guard_screen(array $post, array $server, $minMs)
@@ -25,11 +65,27 @@ function lead_guard_screen(array $post, array $server, $minMs)
     if (!empty($post['check_val'])) {
         return [200, ''];
     }
-    $elapsed = isset($post['elapsed']) ? (int) $post['elapsed'] : 0;
+    lead_guard_session();
+    $token = isset($post['csrf']) ? (string) $post['csrf'] : '';
+    $saved = isset($_SESSION['lead_csrf']) ? (string) $_SESSION['lead_csrf'] : '';
+    $issued = isset($_SESSION['lead_issued']) ? (int) $_SESSION['lead_issued'] : 0;
+    if ($token === '' || $saved === '' || !hash_equals($saved, $token) || $issued < 1) {
+        return [403, 'Обновите страницу и отправьте заявку ещё раз.'];
+    }
+    $elapsed = (int) round(microtime(true) * 1000) - $issued;
     if ($elapsed < (int) $minMs) {
         return [422, 'Подождите секунду и нажмите кнопку ещё раз.'];
     }
+    if ($elapsed > 7200000) {
+        return [403, 'Обновите страницу и отправьте заявку ещё раз.'];
+    }
     return null;
+}
+
+function lead_guard_consume()
+{
+    lead_guard_session();
+    unset($_SESSION['lead_csrf'], $_SESSION['lead_issued']);
 }
 
 function lead_guard_allow($ip, $phone, $ipLimit, $phoneLimit, $window)

@@ -531,6 +531,16 @@ a.infobar__item:hover {
     color: #e3e5e8
 }
 
+.hero__actions {
+    margin-top: 4px
+}
+
+.hero .btn--line:hover,
+.hero .btn--line:active {
+    background: #fff;
+    color: var(--ink)
+}
+
 @media (max-width: 1500px) {
 
     h1,
@@ -1784,6 +1794,34 @@ a.infobar__item:hover {
     display: block;
     font-size: 1.05rem;
     color: var(--ink)
+}
+
+.drop span,
+.drop small {
+    display: block;
+    margin-top: 6px
+}
+
+.drop small {
+    font-size: .9rem
+}
+
+.form__files {
+    margin: 0;
+    color: var(--muted);
+    font-size: .92rem
+}
+
+.form[aria-busy=true] .drop,
+.form[aria-busy=true] .thumbs {
+    opacity: .55;
+    pointer-events: none
+}
+
+.field input[aria-invalid=true],
+.field textarea[aria-invalid=true] {
+    border-color: #d5121e;
+    background: #fff4f4
 }
 
 .drop input {

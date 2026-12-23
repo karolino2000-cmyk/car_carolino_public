@@ -1,6 +1,7 @@
 /*
   Заявка уходит на mail.php в этой же папке: телефон, текст и исходные фото.
   Ответ JSON {ok:true}. Телефон только цифрами, код страны всегда +375.
+  CSRF-токен выдаёт form-token.php и хранится в сессии.
 */
 (function () {
   'use strict';
@@ -13,7 +14,6 @@
   var CODES = /^(15|16|17|21|22|23|24|25|29|33|44)$/;
   var WAITING = 'Заявка отправляется. Пожалуйста, подождите.';
   var FAIL = 'Заявка не отправилась. Попробуйте ещё раз или позвоните: +375 33 622-52-22.';
-  var opened = Date.now();
   var track = window.ACG_TRACK || function () {};
 
   function phoneDigits(value) {
@@ -33,10 +33,6 @@
     return form.elements[name] ? form.elements[name].value.trim() : '';
   }
 
-  function messageOf(form) {
-    return (text(form) || form.dataset.default || '').slice(0, MAX_MESSAGE);
-  }
-
   function photoError(files, form) {
     if (files.length > MAX_FILES) return 'Можно отправить до 10 фотографий.';
     var file = files.find(function (item) {
@@ -52,8 +48,7 @@
       return false;
     });
     if (repeated) return 'Выберите разные фотографии без повторов.';
-    if (files.length && files.length < 3) return 'Добавьте ещё ' + (3 - files.length) + ' фото или удалите снимки и опишите повреждение.';
-    if (form.elements.message && !text(form) && !files.length) return 'Опишите повреждение или прикрепите минимум 3 фото.';
+    if (files.length < 3) return 'Добавьте минимум 3 фото повреждений.';
     return '';
   }
 
@@ -77,16 +72,26 @@
     });
   }
 
+  function requestToken(form) {
+    return fetch('form-token.php', { credentials: 'same-origin', cache: 'no-store' }).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok || !data || !data.ok || !data.token) throw new Error(FAIL);
+        if (form.elements.csrf) form.elements.csrf.value = data.token;
+        return data.token;
+      });
+    });
+  }
+
   function payload(form, files) {
     var data = new FormData();
-    data.append('check_val', '');
+    data.append('check_val', form.elements.check_val ? form.elements.check_val.value : '');
+    data.append('csrf', field(form, 'csrf'));
     data.append('phone', field(form, 'phone'));
     data.append('name', field(form, 'name'));
     data.append('car_brand', field(form, 'car_brand'));
     data.append('pos-name', field(form, 'pos-name'));
     data.append('insurance', field(form, 'insurance'));
-    data.append('message', messageOf(form));
-    data.append('elapsed', String(Date.now() - opened));
+    data.append('message', text(form).slice(0, MAX_MESSAGE));
     data.append('page', location.href);
     files.forEach(function (file) { data.append('upload[]', file, file.name); });
     return data;
@@ -95,7 +100,7 @@
   function send(form, files) {
     var control = new AbortController();
     var timer = setTimeout(function () { control.abort(); }, 90000);
-    return fetch('mail.php', { method: 'POST', body: payload(form, files), signal: control.signal }).then(function (response) {
+    return fetch('mail.php', { method: 'POST', body: payload(form, files), credentials: 'same-origin', signal: control.signal }).then(function (response) {
       return response.text().then(function (body) {
         var data = null;
         try { data = JSON.parse(body); } catch (error) { data = null; }
@@ -111,8 +116,9 @@
 
   function setup(form) {
     var input = form.querySelector('input[type=file]');
-    var drop = form.querySelector('.drop, .quick__drop');
+    var drop = form.querySelector('.drop');
     var list = form.querySelector('.thumbs');
+    var filesNote = form.querySelector('.form__files');
     var status = form.querySelector('.form__status');
     var button = form.querySelector('[type=submit]');
     var phone = form.elements.phone;
@@ -123,6 +129,7 @@
     phone.setAttribute('data-mask', '');
     phone.setAttribute('inputmode', 'numeric');
     if (form.elements.message) form.elements.message.maxLength = MAX_MESSAGE;
+    requestToken(form).catch(function () {});
 
     function setBusy(on) {
       busy = on;
@@ -135,6 +142,12 @@
       status.textContent = text;
       status.dataset.kind = kind || '';
       if (text) status.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    function noteFiles() {
+      if (!filesNote) return;
+      filesNote.hidden = !files.length;
+      filesNote.textContent = files.length ? 'Выбрано фото: ' + files.length + ' из 10. Нужно минимум 3.' : '';
     }
 
     function draw() {
@@ -153,6 +166,7 @@
         item.append(image, remove);
         list.append(item);
       });
+      noteFiles();
     }
 
     function add(selected) {
@@ -185,7 +199,8 @@
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
-      if (busy || form.elements.check_val.value) return;
+      if (busy) return;
+      if (form.elements.check_val && form.elements.check_val.value) return;
       if (!phoneIsValid(phone.value)) {
         say('Введите корректный телефон с кодом страны, например +375 29 123-45-67.', 'error');
         phone.setAttribute('aria-invalid', 'true');
@@ -196,12 +211,15 @@
       var photos = photoError(files, form);
       if (photos) {
         say(photos, 'error');
-        if (form.elements.message && !files.length) form.elements.message.focus();
+        if (files.length < 3) input.focus();
         return;
       }
       setBusy(true);
       say(WAITING, 'wait');
-      pixelsOk(files).then(function (pixels) {
+      var ready = field(form, 'csrf') ? Promise.resolve() : requestToken(form);
+      ready.then(function () {
+        return pixelsOk(files);
+      }).then(function (pixels) {
         if (pixels) throw new Error(pixels);
         return send(form, files);
       }).then(function () {
@@ -210,8 +228,10 @@
         draw();
         say('Заявка отправлена. Мы перезвоним по указанному номеру.', 'ok');
         track('generate_lead');
+        return requestToken(form);
       }).catch(function (error) {
         say(error.message || FAIL, 'error');
+        if (/Обновите страницу/.test(error.message || '')) requestToken(form).catch(function () {});
       }).finally(function () { setBusy(false); });
     });
   }

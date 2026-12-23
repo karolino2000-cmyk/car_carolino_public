@@ -21,6 +21,7 @@ $CONFIG = [
     'max_total'   => 40 * 1024 * 1024,
     'max_pixels'  => 40 * 1000 * 1000,
     'max_message' => 1000,
+    'max_request' => 42 * 1024 * 1024,
     'min_fill_ms' => 1500,
     'rate_limit'  => 5,
     'phone_limit' => 3,
@@ -114,17 +115,41 @@ function mail_files()
     return null;
 }
 
-function mail_filename($name, $ext, $index)
+function mail_detected_mime($path)
 {
-    $base = pathinfo((string) $name, PATHINFO_FILENAME);
-    $base = trim((string) preg_replace('/[^\p{L}\p{N}._-]+/u', '-', $base), '.-');
-    if ($base === '') {
-        $base = 'foto-' . $index;
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo) {
+            $mime = (string) finfo_file($finfo, $path);
+            finfo_close($finfo);
+            if ($mime !== '') {
+                return $mime;
+            }
+        }
     }
-    if (function_exists('mb_substr')) {
-        $base = mb_substr($base, 0, 60, 'UTF-8');
+    $info = @getimagesize($path);
+    return is_array($info) && isset($info['mime']) ? (string) $info['mime'] : '';
+}
+
+function mail_safe_image($path, $mime)
+{
+    $head = (string) file_get_contents($path, false, null, 0, 512);
+    if ($head === '') {
+        return false;
     }
-    return $base . '.' . $ext;
+    if (preg_match('/<\?php|<\?=|<svg|<html|<script|<!doctype/i', $head)) {
+        return false;
+    }
+    if ($mime === 'image/jpeg') {
+        return strncmp($head, "\xFF\xD8\xFF", 3) === 0;
+    }
+    if ($mime === 'image/png') {
+        return strncmp($head, "\x89PNG\r\n\x1A\n", 8) === 0;
+    }
+    if ($mime === 'image/webp') {
+        return strncmp($head, 'RIFF', 4) === 0 && substr($head, 8, 4) === 'WEBP';
+    }
+    return false;
 }
 
 function mail_photos(array $config)
@@ -149,10 +174,14 @@ function mail_photos(array $config)
         if ($bag['error'][$i] !== UPLOAD_ERR_OK || !is_uploaded_file($bag['tmp_name'][$i]) || !$bag['size'][$i]) {
             mail_fail(422, 'Фото не загрузилось. Попробуйте ещё раз.');
         }
+        $ext = strtolower(pathinfo((string) $original, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            mail_fail(422, 'Выберите фотографию JPG, PNG или WebP.');
+        }
         $info = @getimagesize($bag['tmp_name'][$i]);
         $mime = is_array($info) && isset($info['mime']) ? $info['mime'] : '';
-        $ext = strtolower(pathinfo((string) $original, PATHINFO_EXTENSION));
-        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) || !isset(MAIL_TYPES[$mime]) || $info === false) {
+        $detected = mail_detected_mime($bag['tmp_name'][$i]);
+        if ($info === false || !isset(MAIL_TYPES[$mime]) || $detected !== $mime || !mail_safe_image($bag['tmp_name'][$i], $mime)) {
             mail_fail(422, 'Выберите фотографию JPG, PNG или WebP.');
         }
         if ($info[0] * $info[1] > $config['max_pixels']) {
@@ -169,15 +198,20 @@ function mail_photos(array $config)
         }
         $photos[] = [
             'path' => $bag['tmp_name'][$i],
-            'name' => 'damage-' . (count($photos) + 1) . '.' . MAIL_TYPES[$mime],
+            'name' => bin2hex(random_bytes(8)) . '.' . MAIL_TYPES[$mime],
             'mime' => $mime,
         ];
     }
-    $count = count($photos);
-    if ($count > 0 && $count < 3) {
-        mail_fail(422, 'Добавьте ещё ' . (3 - $count) . ' фото или удалите снимки и опишите повреждение.');
-    }
     return $photos;
+}
+
+function mail_cleanup(array $photos)
+{
+    foreach ($photos as $photo) {
+        if (!empty($photo['path']) && is_file($photo['path'])) {
+            @unlink($photo['path']);
+        }
+    }
 }
 
 function mail_library()
@@ -264,6 +298,9 @@ if ($screen) {
     }
     mail_fail($screen[0], $screen[1]);
 }
+if (!empty($_SERVER['CONTENT_LENGTH']) && (int) $_SERVER['CONTENT_LENGTH'] > (int) $CONFIG['max_request']) {
+    mail_fail(413, 'Фото слишком большие. Уберите часть и отправьте ещё раз.');
+}
 if (empty($_POST) && empty($_FILES) && !empty($_SERVER['CONTENT_LENGTH'])) {
     mail_fail(413, 'Фото слишком большие. Уберите часть и отправьте ещё раз.');
 }
@@ -281,8 +318,9 @@ if (!in_array($insurance, ['автогражданка', 'КАСКО', 'нет, 
     $insurance = '';
 }
 $photos = mail_photos($CONFIG);
-if ($message === '' && !$photos) {
-    mail_fail(422, 'Опишите повреждение или прикрепите минимум 3 фото.');
+register_shutdown_function('mail_cleanup', $photos);
+if (count($photos) < 3) {
+    mail_fail(422, 'Добавьте минимум 3 фото повреждений.');
 }
 $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
 if (!lead_guard_allow($ip, $phone, $CONFIG['rate_limit'], $CONFIG['phone_limit'], $CONFIG['rate_window'])) {
@@ -364,15 +402,20 @@ try {
         $mail->addAttachment($photo['path'], $photo['name'], 'base64', $photo['mime']);
     }
     if (mail_dry()) {
+        lead_guard_consume();
+        mail_cleanup($photos);
         mail_reply(200, ['ok' => true]);
     }
     $mail->send();
 } catch (Exception $e) {
     error_log('mail.php: ' . $mail->ErrorInfo);
     mail_telegram($CONFIG, $text, $photos);
+    mail_cleanup($photos);
     mail_fail(502, 'Письмо не отправилось. Попробуйте ещё раз через минуту или позвоните: +375 33 622-52-22.');
 }
 
 mail_telegram($CONFIG, $text, $photos);
+lead_guard_consume();
+mail_cleanup($photos);
 
 mail_reply(200, ['ok' => true]);

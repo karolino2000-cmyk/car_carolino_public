@@ -149,7 +149,7 @@
   /* Кнопки, которые переносят выбор в форму заявки */
   document.addEventListener('click', function (event) {
     var link = event.target.closest('[data-fill],[data-insurance]');
-    var form = document.querySelector('#ocenka form');
+    var form = document.querySelector('#repair-estimate form');
     if (!link || !form) return;
     if (link.dataset.insurance) form.elements.insurance.value = link.dataset.insurance;
     if (link.dataset.fill && (!form.elements.message.value || form.dataset.filled === form.elements.message.value)) {
