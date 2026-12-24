@@ -229,7 +229,7 @@
       }).formatToParts(new Date()).forEach(function (part) { parts[part.type] = part.value; });
       var day = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday];
       var mins = Number(parts.hour) * 60 + Number(parts.minute);
-      var open = (day >= 1 && day <= 5 && mins >= 540 && mins < 1140) || (day === 6 && mins >= 540 && mins < 840);
+      var open = day >= 1 && day <= 5 && mins >= 540 && mins < 1140;
       openStatus.hidden = false;
       openStatus.textContent = open ? 'Сейчас открыто' : 'Сейчас закрыто';
       openStatus.classList.toggle('is-open', open);
